@@ -1,0 +1,22 @@
+# Data mentah (578 MB, melebihi batas GitHub 100 MB): unduh dari Kaggle
+*.csv
+data/
+
+# Kredensial: jangan pernah di-commit
+*.json
+!package.json
+.env
+*.pem
+*.key
+service-account*.json
+application_default_credentials.json
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Lainnya
+.DS_Store
+.ipynb_checkpoints/

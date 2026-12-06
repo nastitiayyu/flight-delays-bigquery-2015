@@ -1,0 +1,33 @@
+-- Bab 5.2: lapisan clean (tipe diperbaiki, duplikat dihapus, fitur waktu)
+CREATE OR REPLACE TABLE `uasbigdata1.flight_analytics.clean_flights`
+CLUSTER BY airline, origin_airport AS
+SELECT
+  DATE(CAST(YEAR AS INT64), CAST(MONTH AS INT64), CAST(DAY AS INT64)) AS flight_date,
+  CAST(MONTH AS INT64) AS month,
+  CAST(DAY_OF_WEEK AS INT64) AS dow,
+  AIRLINE AS airline,
+  CAST(FLIGHT_NUMBER AS INT64) AS flight_number,
+  ORIGIN_AIRPORT AS origin_airport,
+  DESTINATION_AIRPORT AS dest_airport,
+  NOT REGEXP_CONTAINS(ORIGIN_AIRPORT, r'^[0-9]+$') AS origin_is_iata,
+  MOD(DIV(CAST(SCHEDULED_DEPARTURE AS INT64), 100), 24) AS sched_hour,
+  CAST(DEPARTURE_DELAY AS INT64) AS departure_delay,
+  CAST(ARRIVAL_DELAY AS INT64) AS arrival_delay,
+  CAST(DISTANCE AS INT64) AS distance,
+  CAST(SCHEDULED_TIME AS INT64) AS scheduled_time,
+  CAST(CANCELLED AS INT64) = 1 AS cancelled,
+  CAST(DIVERTED AS INT64) = 1 AS diverted,
+  CANCELLATION_REASON AS cancel_reason,
+  ARRIVAL_DELAY >= 15 AS is_delayed,
+  IF(ARRIVAL_DELAY >= 15, CAST(IFNULL(AIR_SYSTEM_DELAY, 0) AS INT64), NULL) AS air_system_delay,
+  IF(ARRIVAL_DELAY >= 15, CAST(IFNULL(SECURITY_DELAY, 0) AS INT64), NULL) AS security_delay,
+  IF(ARRIVAL_DELAY >= 15, CAST(IFNULL(AIRLINE_DELAY, 0) AS INT64), NULL) AS airline_delay,
+  IF(ARRIVAL_DELAY >= 15, CAST(IFNULL(LATE_AIRCRAFT_DELAY, 0) AS INT64), NULL) AS late_aircraft_delay,
+  IF(ARRIVAL_DELAY >= 15, CAST(IFNULL(WEATHER_DELAY, 0) AS INT64), NULL) AS weather_delay
+FROM `uasbigdata1.flight_analytics.raw_flights` f
+WHERE TRUE  -- QUALIFY di BigQuery wajib disertai WHERE, GROUP BY, atau HAVING
+QUALIFY ROW_NUMBER() OVER (
+  PARTITION BY CAST(f.YEAR AS INT64), CAST(f.MONTH AS INT64), CAST(f.DAY AS INT64), f.AIRLINE,
+               CAST(f.FLIGHT_NUMBER AS INT64), f.ORIGIN_AIRPORT, CAST(f.SCHEDULED_DEPARTURE AS INT64)
+  ORDER BY f.DEPARTURE_TIME
+) = 1;
